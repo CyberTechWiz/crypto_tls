@@ -1,4 +1,4 @@
-// gcc server.c -o server -pthread
+// gcc server_anti_bot.c -o server_anti_bot -pthread
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -10,6 +10,14 @@
 #define MAX_CLIENTS 160
 
 #define MAX_BUFFER 1033 // Клиент сможет набрать максимум 1000 символов. 1033: 1000 на сообщение клиента, 32 на ник, 1 на символ конца строки
+
+#define friend_count 3
+
+const char *FRIEND_IPS[friend_count] = {
+    "192.168.0.10",
+    "192.168.0.11",
+    "95.179.21.113",
+};
 
 // Каждый клиент идентифицируется этой структурой
 typedef struct {
@@ -163,10 +171,12 @@ int main() {
 	      }
         continue; // Перехожу к блокирующему accept()
       }
-      // Разблокирую список клиентов
+
+          // Разблокирую список клиентов
       if (pthread_mutex_unlock(&clients_list_mutex) != 0){
 		      fprintf(stderr, "Error: Ошибка pthread_mutex_unlock(&clients_list_mutex)\n"); // perror использует errno, но pthread_create её НЕ устанавливает, поэтому fprintf
 	    }
+
 
       // Извлекаю IP-адрес и порт клиента из структуры - адреса сокета и выводят в терминал
       char client_ip[INET_ADDRSTRLEN]; // INET_ADDRSTRLEN = 16 байтов
@@ -174,6 +184,26 @@ int main() {
       if (inet_ntop(AF_INET, &client_addr.sin_addr, client_ip, sizeof(client_ip)) == NULL){
           perror("Ошибка перевода IP-адреса клиента из сетевого формата в строковый\n");
       };
+
+      int is_friend = 0;
+for (int i = 0; i < friend_count; i++) {
+    if (strcmp(client_ip, FRIEND_IPS[i]) == 0) {
+        is_friend = 1;
+        break;
+    }
+}
+        if (!is_friend) {
+        send(client_fd, "You’re a bot", 11, 0); // Сообщаю клиенту, что он ботяра
+        close(client_fd); // Закрываю сокет отвергнутого клиента. Клиент поймет, что связь разорвана, так как в его коде есть условие, проверяющее recv, возвращающее 0 - получение пакета FIN
+        printf("Бот выпнут: %s %d\n", client_ip, client_port);
+        if (pthread_mutex_unlock(&clients_list_mutex) != 0){
+		      fprintf(stderr, "Error: Ошибка pthread_mutex_unlock(&clients_list_mutex)\n"); // perror использует errno, но pthread_create её НЕ устанавливает, поэтому fprintf
+	      }
+        continue; // Перехожу к блокирующему accept()
+      }
+
+
+
 
       printf("Входящее соединение принято успешно, accept(). Получен клиентский файловый дескриптор сокета: %d. IP-адрес клиента: %s, порт: %d. Количество подключенных клиентов: %d\n", client_fd, client_ip, client_port, client_count + 1);
 
