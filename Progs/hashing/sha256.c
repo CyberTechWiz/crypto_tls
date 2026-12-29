@@ -1,4 +1,6 @@
 // gcc sha256.c -o sha256 -lcrypto
+// ./sha256 "Hello World!"
+// calculates and outputs the hash of the input string
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -67,8 +69,8 @@ int main(int argc, char **argv)
     //! Pass the message to be digeste
     /*
     EVP_DigestUpdate() Hashes cnt bytes of data at d into the digest context ctx. 
-    This function can be called several times on the same ctx to hash additional data.
-    */
+    This function can be called several times on the same ctx to hash additional data. 
+    */ 
     // strlen((const char *)msg), так как msg - указатель
     if (!EVP_DigestUpdate(ctx, msg, strlen((const char *)msg)))
     {
