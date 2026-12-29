@@ -3,6 +3,8 @@
 12345.md
 Progs/tcp-multithead-chat/server
 Progs/tcp-multithead-chat/client
+Progs/hashing/sha256
+Progs/hashing/sha256sum
 References/Crypto101.pdf
 References/Real-World-Cryptography-12.10.2021.-.pdf
 References/SeriousCryptography Jean-Philippe Aumasson.pdf
