@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include <inttypes.h>
 
 #include <openssl/evp.h>
 #include <openssl/bio.h>
@@ -25,12 +26,12 @@ int main(int argc, char **argv)
 
     // Инициализировать указатели NULL-ами, чтобы goto err не освобождалось то, что еще не выделено
     EVP_MD_CTX *ctx = NULL;
+    // The EVP_MD type is a structure for digest method implementation.
     EVP_MD *sha256 = NULL;
     unsigned char *outdigest = NULL;
+    // Как я понимаю, EVP_MD_CTX - структура для конкретного экземпляра вычисления алгоритмом, а EVP_MD - структура для алгоритма
 
-
-    //! Create a context for the digest operation
-    // Как я понимаю, EVP_MD_CTX - структура для конкретного экземпляра вычисления алгоритмом, а EVP_MD - структура для алгоритма 
+    //! Create a context for the digest operation 
     ctx = EVP_MD_CTX_new();
     if (ctx == NULL)   
     {
@@ -39,7 +40,6 @@ int main(int argc, char **argv)
 
 
     //! Fetches the digest implementation for the SHA256 algorithm, using the "default" library context
-    // The EVP_MD type is a structure for digest method implementation.
     sha256 = EVP_MD_fetch(NULL, "SHA256", NULL);
     if (sha256 == NULL)
     {
@@ -49,16 +49,16 @@ int main(int argc, char **argv)
 
     //! Initialise the digest operation
     /*
-    EVP_DigestInit_ex() sets up digest context ctx to use a digest type. 
-    type is typically supplied by a function such as EVP_sha1(), or a value explicitly fetched with EVP_MD_fetch().
-
-    If impl is non-NULL, its implementation of the digest type is used if there is one, and if not, the default implementation is used.
-
-    The type parameter can be NULL if ctx has been already initialized with another EVP_DigestInit_ex()
-    call and has not been reset with EVP_MD_CTX_reset().
+    EVP_DigestInit_ex2() sets up digest context ctx to use a digest type. 
+    type is typically supplied by a function such as EVP_sha1(), or 
+    a value explicitly fetched with EVP_MD_fetch(). ctx MUST NOT be NULL.
+    The parameters params are set on the context after initialisation.
+    The type parameter can be NULL if ctx has been already initialized with 
+    another EVP_DigestInit_ex() call and has not been reset with EVP_MD_CTX_reset().
     */
-    // Т.е. EVP_DigestInit_ex() связывает EVP_MD_CTX с EVP_MD
-    if (!EVP_DigestInit_ex(ctx, sha256, NULL))
+    // Т.е. EVP_DigestInit_ex2() связывает EVP_MD_CTX с EVP_MD
+    // EVP_DigestInit_ex() принимал устаревший параметр ENGINE, связанный с устаревшей архитектурой
+    if (!EVP_DigestInit_ex2(ctx, sha256, NULL))
     {
         goto err;
     }
@@ -101,9 +101,24 @@ int main(int argc, char **argv)
         goto err;
     }
 
+    //! Check the actual size of the resulting hash.
+    if (EVP_MD_get_size(sha256) != len)
+    {
+        printf("The actual length of the recorded hash does not match the length expected for this function.");
+    }
+
 
     //! Print out the digest result
+    // Debug output
     BIO_dump_fp(stdout, outdigest, len);
+    printf("\n");
+
+    // Output
+    for (int i = 0; i < len; i++)
+    {
+        printf("%02" PRIx8, outdigest[i]);
+    }
+    printf("\n");
 
     ret = EXIT_SUCCESS;
 
